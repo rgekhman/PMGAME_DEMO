@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>PM Scenario Trainer</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <style>
   :root {
     --bg: #0f1115;
@@ -23,9 +24,18 @@
     background: var(--bg);
     color: var(--text);
   }
-  .wrap { max-width: 780px; margin: 0 auto; padding: 32px 20px 80px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
   h1 { font-size: 22px; margin-bottom: 4px; }
   .sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  /* Main content (scenario/quiz/open-response/team panels) on the left,
+     Leaderboard + Your Progress as a sidebar on the right. Stacks back
+     into a single column on narrow screens. */
+  .layout-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  .side-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .side-col .progress-panel { margin-top: 0; }
+  @media (min-width: 860px) {
+    .layout-grid { grid-template-columns: minmax(0, 1fr) 320px; }
+  }
   .panel {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -106,6 +116,116 @@
   .info-block { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
   .info-block b { color: var(--text); }
   .ref { font-size: 12px; color: #6b7280; margin-top: 10px; }
+  .progress-panel { margin-top: 18px; }
+  /* Panel headers (Team Game, Leaderboard, Your Progress): keep the
+     icon+title and the action button on one line even on narrow screens,
+     with the title left-aligned next to its icon and the button pinned
+     to the right as a real, visible button. */
+  .progress-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .progress-head h3 {
+    margin: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .btn-panel-action {
+    width: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+    background: var(--accent);
+    padding: 8px 14px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  #teamGameStartNewBtn { background: #d1d5db; color: #111827; border-color: #d1d5db; }
+  .progress-row { margin-bottom: 8px; }
+  .progress-row-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 3px; }
+  .progress-row-head .cat { color: var(--text); }
+  .progress-row-head .val { color: var(--muted); }
+  .progress-bar-bg { background: #0c0e12; border: 1px solid var(--border); border-radius: 6px; height: 8px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 6px; }
+  .progress-overall { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+  .progress-empty { font-size: 13px; color: var(--muted); }
+  .team-roster-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .team-roster-row input { flex: 1; }
+  .scoring-method-panel p { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 10px; }
+  .scoring-method-panel p b { color: var(--text); }
+  .scoring-method-panel ul { margin: 0 0 10px 18px; padding: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .scoring-method-panel ul li { margin-bottom: 6px; }
+  .scoring-method-panel ul li b { color: var(--text); }
+  .team-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .team-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #1c2029; border: 1px solid var(--border); border-radius: 999px;
+    padding: 4px 6px 4px 12px; font-size: 13px;
+  }
+  .team-chip button {
+    background: none; border: none; color: #6b7280; cursor: pointer;
+    font-size: 14px; line-height: 1; padding: 2px 6px;
+  }
+  .team-chip button:hover { color: var(--bad); opacity: 1; }
+  .team-score-form { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+  .team-round-grid { margin-top: 16px; }
+  .team-round-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px;
+  }
+  .team-round-row:last-child { border-bottom: none; }
+  .team-round-row .tname { color: var(--text); }
+  .lb-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+  }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank { color: #6b7280; width: 26px; font-size: 13px; }
+  .lb-name { flex: 1; font-size: 14px; }
+  .lb-rounds { color: var(--muted); font-size: 12px; margin-right: 14px; }
+  .lb-avg { font-weight: 700; font-size: 15px; }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    align-items: center; justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--panel, #15181f); border: 1px solid var(--border); border-radius: 10px;
+    padding: 22px 24px; max-width: 360px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  .modal-box p { margin: 0 0 18px 0; font-size: 14.5px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-actions button { padding: 8px 18px; }
+  .modal-actions .btn-no { background: #1c2029; }
+  .modal-actions .btn-yes { background: var(--bad, #ef4444); }
+  .ai-answer-panel { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .ai-answer-toggle {
+    background: none; border: none; color: var(--accent); font-size: 13px;
+    cursor: pointer; padding: 0; font-weight: 600;
+  }
+  .ai-answer-toggle:hover { opacity: 0.8; }
+  .ai-answer-body { margin-top: 10px; }
+  .ai-answer-section { margin-bottom: 12px; }
+  .ai-answer-section-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    color: #6b7280; margin-bottom: 4px;
+  }
+  .scoring-method-toggle {
+    background: none; border: none; cursor: pointer; padding: 0; width: 100%;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .scoring-method-toggle:hover { opacity: 0.85; }
+  .scoring-method-title {
+    font-size: 14px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .scoring-method-chevron { color: var(--muted); font-size: 12px; flex-shrink: 0; margin-left: 8px; }
+  .scoring-method-body { margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -113,40 +233,144 @@
   <h1>PM Scenario Trainer</h1>
   <div class="sub">PMP-style scenarios. Quiz yourself, or type/speak a free-form answer for LLM feedback.</div>
 
-  <div class="mode-toggle">
-    <button id="modeQuizBtn" class="active" type="button">Quiz Mode</button>
-    <button id="modeOpenBtn" type="button">Open-Response Mode</button>
-  </div>
+  <div class="layout-grid">
+    <div class="main-col">
+      <div class="mode-toggle">
+        <button id="modeQuizBtn" class="active" type="button">Quiz Mode</button>
+        <button id="modeOpenBtn" type="button">Open-Response Mode</button>
+        <button id="modeTeamBtn" type="button">🏆 Team Game</button>
+      </div>
 
-  <div class="panel">
-    <div class="row2">
-      <select id="categorySelect"></select>
-      <select id="scenarioSelect"></select>
+      <div class="panel">
+        <div class="row2">
+          <select id="categorySelect"></select>
+          <select id="scenarioSelect"></select>
+        </div>
+        <div class="meta-row">
+          <span class="badge" id="categoryBadge"></span>
+          <span class="badge" id="topicBadge"></span>
+        </div>
+        <div class="scenario-text" id="scenarioText">Loading scenarios…</div>
+
+        <div class="ai-answer-panel">
+          <button class="ai-answer-toggle" id="aiAnswerToggle" type="button">▶ Show AI's Answer</button>
+          <div class="ai-answer-body" id="aiAnswerBody" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Quiz Mode -->
+      <div class="panel" id="quizPanel">
+        <div id="optionsList"></div>
+        <div class="status" id="quizStatus"></div>
+      </div>
+
+      <!-- Open-Response Mode -->
+      <div class="panel" id="openPanel" style="display:none;">
+        <textarea id="responseText" placeholder="Type your response here, or click 'Speak' to dictate it…"></textarea>
+        <div class="row">
+          <button id="micBtn" class="secondary" type="button">🎤 Speak</button>
+          <button id="submitBtn" type="button">Submit for feedback</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+
+      <!-- Team Game Mode: Answer panel (scenario-answer entry + scoring + results) -->
+      <div class="panel" id="teamAnswerPanel" style="display:none;">
+        <h3 style="margin: 0 0 10px;">Answer</h3>
+        <div class="team-score-form">
+          <div class="row2">
+            <select id="teamSelect"></select>
+            <div></div>
+          </div>
+          <textarea id="teamAnswerText" placeholder="Type (or paste) this team's answer for the current scenario above…"></textarea>
+          <div class="row">
+            <button id="teamMicBtn" class="secondary" type="button">🎤 Speak</button>
+            <button id="teamSubmitBtn" type="button">Score this team</button>
+          </div>
+          <div class="status" id="teamStatus"></div>
+        </div>
+
+        <div id="teamRoundResult"></div>
+
+        <div class="team-round-grid" id="teamRoundGrid"></div>
+      </div>
+
+      <div class="panel" id="resultPanel" style="display:none;"></div>
     </div>
-    <div class="meta-row">
-      <span class="badge" id="categoryBadge"></span>
-      <span class="badge" id="topicBadge"></span>
+
+    <div class="side-col">
+      <div class="panel" id="leaderboardPanel" style="display:none;">
+        <h3 style="margin: 0 0 10px;">🏆 Leaderboard</h3>
+        <div id="leaderboardBody"></div>
+      </div>
+
+      <!-- Team Game Mode: roster/controls panel, right under the Leaderboard -->
+      <div class="panel" id="teamRosterPanel" style="display:none;">
+        <div class="progress-head">
+          <h3>🏆 Team Game</h3>
+          <button class="btn-panel-action" id="teamGameStartNewBtn" type="button">Reset Game</button>
+        </div>
+        <div class="team-roster-row">
+          <input type="text" id="teamNameInput" placeholder="Team name…" />
+          <button id="addTeamBtn" type="button" class="secondary">Add Team</button>
+        </div>
+        <div id="teamChips" class="team-chips"></div>
+      </div>
+
+      <!-- Explains the leaderboard's averaging method, right under the roster panel -->
+      <div class="panel scoring-method-panel" id="scoringMethodPanel" style="display:none;">
+        <button class="scoring-method-toggle" id="scoringMethodToggle" type="button">
+          <span class="scoring-method-title">📊 Scoring Method</span>
+          <span class="scoring-method-chevron" id="scoringMethodChevron">▶</span>
+        </button>
+        <div class="scoring-method-body" id="scoringMethodBody" style="display:none;">
+          <p>
+            Each round, a team's <b>overall score</b> is the plain average of
+            its 4 rubric dimensions (1–5 each). The <b>leaderboard</b> ranks
+            teams by the plain, equally-weighted average of their overall
+            scores across every round they've played.
+          </p>
+          <p>Why a plain average instead of something else?</p>
+          <ul>
+            <li><b>Sum of scores</b> would reward answering more questions,
+              not answering them well - a team with 5 rounds would always
+              beat a team with 3, even if the 3-round team scored higher.</li>
+            <li><b>Most recent round only</b> would let one lucky or unlucky
+              answer swing the whole ranking and ignore everything before it.</li>
+            <li><b>Best round only</b> would let one strong answer mask
+              consistently weak ones.</li>
+          </ul>
+          <p style="margin-bottom: 0;">
+            A plain, equal-weighted average fixes all of that: every round
+            counts the same regardless of when it happened or how many
+            rounds have occurred, so the leaderboard reflects a team's
+            overall quality of judgment, not volume, luck, or timing. (This
+            is different from the "Your Progress" tracker below, which uses
+            a recency-weighted average on purpose - for solo practice you
+            want your current skill level, not a flat lifetime average.)
+          </p>
+        </div>
+      </div>
+
+      <div class="panel progress-panel" id="progressPanel">
+        <div class="progress-head">
+          <h3>Your Progress</h3>
+          <button class="btn-panel-action" id="progressResetBtn" type="button">Reset</button>
+        </div>
+        <div id="progressBody"></div>
+      </div>
     </div>
-    <div class="scenario-text" id="scenarioText">Loading scenarios…</div>
   </div>
+</div>
 
-  <!-- Quiz Mode -->
-  <div class="panel" id="quizPanel">
-    <div id="optionsList"></div>
-    <div class="status" id="quizStatus"></div>
-  </div>
-
-  <!-- Open-Response Mode -->
-  <div class="panel" id="openPanel" style="display:none;">
-    <textarea id="responseText" placeholder="Type your response here, or click 'Speak' to dictate it…"></textarea>
-    <div class="row">
-      <button id="micBtn" class="secondary" type="button">🎤 Speak</button>
-      <button id="submitBtn" type="button">Submit for feedback</button>
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <p id="confirmModalMessage">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="btn-no" id="confirmModalNo" type="button">No</button>
+      <button class="btn-yes" id="confirmModalYes" type="button">Yes</button>
     </div>
-    <div class="status" id="status"></div>
   </div>
-
-  <div class="panel" id="resultPanel" style="display:none;"></div>
 </div>
 
 <script>
@@ -155,12 +379,140 @@ const scenarioSelect = document.getElementById('scenarioSelect');
 const categoryBadge = document.getElementById('categoryBadge');
 const topicBadge = document.getElementById('topicBadge');
 const scenarioText = document.getElementById('scenarioText');
+const aiAnswerToggle = document.getElementById('aiAnswerToggle');
+const aiAnswerBody = document.getElementById('aiAnswerBody');
+let aiAnswerExpanded = false;
+
+// Per-scenario cache: { [scenarioId]: { answer, answerError, paraphrase,
+// paraphraseError, _answerFetching, _paraphraseFetching } }. Populated by
+// prefetchAiAnswer() as soon as a scenario is selected - regardless of
+// whether the panel is expanded - so by the time the user clicks to reveal
+// it, the content (including the AI paraphrase, which needs an LLM
+// round-trip) is usually already sitting in the cache.
+const aiAnswerCache = {};
+
+function collapseAiAnswer() {
+  aiAnswerExpanded = false;
+  aiAnswerBody.style.display = 'none';
+  aiAnswerToggle.textContent = "▶ Show AI's Answer";
+}
+
+// Builds the panel body from whatever's currently cached for scenarioId,
+// showing a lightweight per-section loading state for pieces not yet in.
+// Only touches the DOM if scenarioId is still the one currently selected,
+// so a slow fetch for a scenario the user has since navigated away from
+// can't clobber what's on screen.
+function renderAiAnswerBody(scenarioId) {
+  if (!scenarioSelect || scenarioSelect.value !== scenarioId) return;
+  const cache = aiAnswerCache[scenarioId] || {};
+  const a = cache.answer;
+
+  const correctAndExplanationHtml = a
+    ? `
+      <div class="ai-answer-section">
+        <div class="ai-answer-section-label">Correct choice</div>
+        <div class="info-block"><b>${String.fromCharCode(65 + a.correct_answer_index)}. ${a.correct_answer}</b></div>
+      </div>
+      <div class="ai-answer-section">
+        <div class="ai-answer-section-label">Explanation</div>
+        <div class="info-block">${a.why} ${a.concept}</div>
+      </div>`
+    : cache.answerError
+      ? `<div class="ai-answer-section"><div class="error">${cache.answerError}</div></div>`
+      : `<div class="ai-answer-section"><div class="progress-empty">Loading…</div></div>`;
+
+  const paraphraseHtml = cache.paraphrase
+    ? `
+      <div class="ai-answer-section">
+        <div class="ai-answer-section-label">AI's Paraphrase</div>
+        <div class="info-block">${cache.paraphrase}</div>
+      </div>`
+    : cache.paraphraseError
+      ? `
+      <div class="ai-answer-section">
+        <div class="ai-answer-section-label">AI's Paraphrase</div>
+        <div class="error">${cache.paraphraseError}</div>
+      </div>`
+      : `
+      <div class="ai-answer-section">
+        <div class="ai-answer-section-label">AI's Paraphrase</div>
+        <div class="progress-empty">Thinking…</div>
+      </div>`;
+
+  const tailHtml = a
+    ? `<div class="info-block"><b>Exam tip:</b> ${a.exam_tip}</div><div class="ref">${a.reference}</div>`
+    : '';
+
+  aiAnswerBody.innerHTML = correctAndExplanationHtml + paraphraseHtml + tailHtml;
+}
+
+// Kicks off the /answer and /paraphrase fetches for scenarioId in the
+// background, independently, if not already done or in flight. Safe to
+// call repeatedly (e.g. from renderScenario() on every scenario change,
+// and defensively from expandAiAnswer()) - it's a no-op once cached.
+function prefetchAiAnswer(scenarioId) {
+  if (!aiAnswerCache[scenarioId]) aiAnswerCache[scenarioId] = {};
+  const cache = aiAnswerCache[scenarioId];
+
+  if (!cache.answer && !cache.answerError && !cache._answerFetching) {
+    cache._answerFetching = true;
+    fetch(`/api/scenarios/${encodeURIComponent(scenarioId)}/answer`)
+      .then(res => res.json().then(data => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) throw new Error(data.detail || 'Could not load the answer');
+        cache.answer = data;
+      })
+      .catch(err => { cache.answerError = err.message; })
+      .finally(() => { cache._answerFetching = false; renderAiAnswerBody(scenarioId); });
+  }
+
+  if (!cache.paraphrase && !cache.paraphraseError && !cache._paraphraseFetching) {
+    cache._paraphraseFetching = true;
+    fetch(`/api/scenarios/${encodeURIComponent(scenarioId)}/paraphrase`)
+      .then(res => res.json().then(data => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) throw new Error(data.detail || "Could not generate the AI paraphrase");
+        cache.paraphrase = data.paraphrase;
+      })
+      .catch(err => { cache.paraphraseError = err.message; })
+      .finally(() => { cache._paraphraseFetching = false; renderAiAnswerBody(scenarioId); });
+  }
+}
+
+function expandAiAnswer() {
+  const s = scenarios.find(x => x.id === scenarioSelect.value);
+  if (!s) return;
+  aiAnswerExpanded = true;
+  aiAnswerToggle.textContent = "▼ Hide AI's Answer";
+  aiAnswerBody.style.display = 'block';
+  prefetchAiAnswer(s.id); // defensive no-op if already fetched/in flight
+  renderAiAnswerBody(s.id); // show whatever's cached now (or loading states)
+}
+
+aiAnswerToggle.addEventListener('click', () => {
+  if (aiAnswerExpanded) collapseAiAnswer(); else expandAiAnswer();
+});
 const resultPanel = document.getElementById('resultPanel');
 
 const modeQuizBtn = document.getElementById('modeQuizBtn');
 const modeOpenBtn = document.getElementById('modeOpenBtn');
+const modeTeamBtn = document.getElementById('modeTeamBtn');
 const quizPanel = document.getElementById('quizPanel');
 const openPanel = document.getElementById('openPanel');
+const teamAnswerPanel = document.getElementById('teamAnswerPanel');
+const teamRosterPanel = document.getElementById('teamRosterPanel');
+const scoringMethodPanel = document.getElementById('scoringMethodPanel');
+const scoringMethodToggle = document.getElementById('scoringMethodToggle');
+const scoringMethodBody = document.getElementById('scoringMethodBody');
+const scoringMethodChevron = document.getElementById('scoringMethodChevron');
+let scoringMethodExpanded = false;
+scoringMethodToggle.addEventListener('click', () => {
+  scoringMethodExpanded = !scoringMethodExpanded;
+  scoringMethodBody.style.display = scoringMethodExpanded ? 'block' : 'none';
+  scoringMethodChevron.textContent = scoringMethodExpanded ? '▼' : '▶';
+});
+const leaderboardPanel = document.getElementById('leaderboardPanel');
+const progressPanel = document.getElementById('progressPanel');
 const optionsList = document.getElementById('optionsList');
 const quizStatus = document.getElementById('quizStatus');
 
@@ -173,16 +525,353 @@ let mode = 'quiz'; // 'quiz' | 'open'
 let scenarios = [];
 let quizAnswered = false;
 
+// --- Progress tracking (per category + overall) ---
+//
+// Quiz Mode gives a binary right/wrong signal; Open-Response Mode gives a richer
+// 1-5 rubric average. Both are normalized here to a common 0-100 scale so they can
+// be combined into one per-category score.
+//
+// Averaging method: an exponentially-weighted moving average (EWMA), not a plain
+// arithmetic mean. A trainee's skill in a category isn't static - it improves with
+// practice - so a category average should reflect current ability, not be dragged
+// down forever by early attempts made before the material was learned. EWMA does
+// this naturally: each new attempt updates the average as
+//   newAvg = alpha * latestScore + (1 - alpha) * oldAvg
+// so recent attempts count more than older ones, but nothing is thrown away - it's
+// a smooth, continuously-updated running average, not a simple mean (which weighs
+// attempt #1 and attempt #50 identically) and not a logarithmic/geometric mean
+// (which is for combining multiplicative quantities, not skill scores over time).
+const PROGRESS_KEY = 'pmTrainerProgress';
+const EWMA_ALPHA = 0.3;
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    return raw ? JSON.parse(raw) : { categories: {}, overall: { avg: 0, count: 0 } };
+  } catch (e) {
+    return { categories: {}, overall: { avg: 0, count: 0 } };
+  }
+}
+
+function saveProgress(progress) {
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) { /* storage unavailable; ignore */ }
+}
+
+function recordAttempt(category, score0to100) {
+  const progress = loadProgress();
+  const update = (entry) => {
+    if (!entry || entry.count === 0) return { avg: score0to100, count: 1 };
+    return { avg: EWMA_ALPHA * score0to100 + (1 - EWMA_ALPHA) * entry.avg, count: entry.count + 1 };
+  };
+  progress.categories[category] = update(progress.categories[category]);
+  progress.overall = update(progress.overall);
+  saveProgress(progress);
+  renderProgress();
+}
+
+function renderProgress() {
+  const progress = loadProgress();
+  const cats = Object.keys(progress.categories).sort();
+  if (cats.length === 0) {
+    progressBody.innerHTML = '<div class="progress-empty">Answer some scenarios (Quiz or Open-Response) to see your progress by category here.</div>';
+    return;
+  }
+  const rowHtml = (label, avg, count) => `
+    <div class="progress-row">
+      <div class="progress-row-head"><span class="cat">${label}</span><span class="val">${avg.toFixed(0)}% · ${count} attempt${count === 1 ? '' : 's'}</span></div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${avg.toFixed(1)}%"></div></div>
+    </div>
+  `;
+  const catsHtml = cats.map(c => rowHtml(c, progress.categories[c].avg, progress.categories[c].count)).join('');
+  const overallHtml = progress.overall.count
+    ? `<div class="progress-overall">${rowHtml('Overall', progress.overall.avg, progress.overall.count)}</div>`
+    : '';
+  progressBody.innerHTML = catsHtml + overallHtml;
+}
+
+const progressBody = document.getElementById('progressBody');
+const progressResetBtn = document.getElementById('progressResetBtn');
+progressResetBtn.addEventListener('click', () => {
+  saveProgress({ categories: {}, overall: { avg: 0, count: 0 } });
+  renderProgress();
+});
+
+// --- Team Game Mode ---
+//
+// Multiple teams answer the same scenario; a judge types each team's answer in
+// and gets it scored on the same 4 rubric dimensions + overall (plain average of
+// the 4, same as Open-Response Mode already does - nothing new there). What's
+// new is tracking that across many rounds (scenarios) per team for a leaderboard.
+//
+// Averaging method for the leaderboard: a PLAIN, EQUALLY-WEIGHTED arithmetic mean
+// of a team's overall_score across every round they've played - NOT the EWMA used
+// for the solo "Your Progress" tracker above. The two situations call for
+// different math:
+//   - Solo progress tracking is about estimating a single person's CURRENT skill,
+//     which drifts over time as they practice - so weighting recent attempts more
+//     makes sense there.
+//   - A competition leaderboard has no such "current skill" concept - it's a
+//     fixed set of rounds all teams played, and every round must count the same
+//     for the standings to be fair and reproducible. Weighting later rounds more
+//     (as EWMA would) could flip the ranking purely based on question order,
+//     which isn't something a judge or team would accept as fair.
+// So: total/average across rounds, equal weight, full stop.
+const TEAM_GAME_KEY = 'pmTeamGame';
+
+function loadTeamGame() {
+  try {
+    const raw = localStorage.getItem(TEAM_GAME_KEY);
+    return raw ? JSON.parse(raw) : { teams: [], rounds: [] };
+  } catch (e) {
+    return { teams: [], rounds: [] };
+  }
+}
+
+function saveTeamGame(state) {
+  try { localStorage.setItem(TEAM_GAME_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+}
+
+const teamNameInput = document.getElementById('teamNameInput');
+const addTeamBtn = document.getElementById('addTeamBtn');
+const teamChips = document.getElementById('teamChips');
+const teamSelect = document.getElementById('teamSelect');
+const teamAnswerText = document.getElementById('teamAnswerText');
+const teamMicBtn = document.getElementById('teamMicBtn');
+const teamSubmitBtn = document.getElementById('teamSubmitBtn');
+const teamStatus = document.getElementById('teamStatus');
+const teamRoundResult = document.getElementById('teamRoundResult');
+const teamRoundGrid = document.getElementById('teamRoundGrid');
+const leaderboardBody = document.getElementById('leaderboardBody');
+const teamGameStartNewBtn = document.getElementById('teamGameStartNewBtn');
+
+function renderTeamChips() {
+  const state = loadTeamGame();
+  teamChips.innerHTML = state.teams.map(t => `
+    <span class="team-chip">${t} <button type="button" data-team="${t}">×</button></span>
+  `).join('') || '<span class="progress-empty">No teams yet - add one above.</span>';
+  [...teamChips.querySelectorAll('button')].forEach(btn => {
+    btn.addEventListener('click', () => {
+      const s = loadTeamGame();
+      s.teams = s.teams.filter(t => t !== btn.dataset.team);
+      saveTeamGame(s);
+      renderTeamChips();
+      renderTeamSelect();
+      renderLeaderboard();
+    });
+  });
+}
+
+function renderTeamSelect() {
+  const state = loadTeamGame();
+  const previouslySelected = teamSelect.value; // preserve across mode switches / re-renders
+  teamSelect.innerHTML = state.teams.length
+    ? state.teams.map(t => `<option value="${t}">${t}</option>`).join('')
+    : '<option value="">Add a team first</option>';
+  if (previouslySelected && state.teams.includes(previouslySelected)) {
+    teamSelect.value = previouslySelected;
+  }
+}
+
+addTeamBtn.addEventListener('click', () => {
+  const name = teamNameInput.value.trim();
+  if (!name) return;
+  const state = loadTeamGame();
+  if (!state.teams.includes(name)) state.teams.push(name);
+  saveTeamGame(state);
+  teamNameInput.value = '';
+  renderTeamChips();
+  renderTeamSelect();
+  renderLeaderboard();
+});
+teamNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTeamBtn.click(); });
+
+function findOrCreateRound(state, scenarioId, scenarioTitle) {
+  let round = state.rounds.find(r => r.scenario_id === scenarioId);
+  if (!round) {
+    round = { scenario_id: scenarioId, scenario_title: scenarioTitle, scores: {} };
+    state.rounds.push(round);
+  }
+  return round;
+}
+
+teamSubmitBtn.addEventListener('click', async () => {
+  const s = scenarios.find(x => x.id === scenarioSelect.value);
+  const team = teamSelect.value;
+  const text = teamAnswerText.value.trim();
+  if (!team) { teamStatus.textContent = 'Add and select a team first.'; return; }
+  if (!text) { teamStatus.textContent = 'Type or paste this team\'s answer first.'; return; }
+
+  teamSubmitBtn.disabled = true;
+  teamStatus.textContent = 'Scoring with the model… this can take a few seconds.';
+  teamRoundResult.innerHTML = '';
+
+  try {
+    const res = await fetch('/api/score', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenario_id: s.id, response_text: text }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Scoring failed');
+
+    const state = loadTeamGame();
+    const round = findOrCreateRound(state, s.id, `${s.id} — ${s.title}`);
+    round.scores[team] = { overall: data.overall_score, dimensions: data.dimensions };
+    saveTeamGame(state);
+
+    const dimsHtml = data.dimensions.map(d => `
+      <div class="dim-row">
+        <div class="dim-head">
+          <span class="dim-label">${d.label}</span>
+          <span class="dim-score ${scoreClass(d.score)}">${d.score}/5</span>
+        </div>
+        <div class="dim-comment">${d.comment}</div>
+      </div>
+    `).join('');
+    teamRoundResult.innerHTML = `
+      <div class="overall">${data.overall_score} / 5</div>
+      <div class="sub" style="margin-bottom:12px;">${team} — overall for this round</div>
+      ${dimsHtml}
+      <h3>Best-practice answer</h3>
+      <div class="info-block"><b>${data.correct_answer}</b></div>
+      <div class="info-block">${data.concept}</div>
+      <div class="info-block"><b>Exam tip:</b> ${data.exam_tip}</div>
+      <div class="ref">${data.reference}</div>
+    `;
+    teamAnswerText.value = '';
+    teamStatus.textContent = '';
+    renderTeamRoundGrid();
+    renderLeaderboard();
+  } catch (err) {
+    teamStatus.textContent = '';
+    teamRoundResult.innerHTML = `<div class="error">${err.message}</div>`;
+  } finally {
+    teamSubmitBtn.disabled = false;
+  }
+});
+
+function renderTeamRoundGrid() {
+  const state = loadTeamGame();
+  const s = scenarios.find(x => x.id === scenarioSelect.value);
+  if (!s) { teamRoundGrid.innerHTML = ''; return; }
+  const round = state.rounds.find(r => r.scenario_id === s.id);
+  if (!round || Object.keys(round.scores).length === 0) {
+    teamRoundGrid.innerHTML = state.teams.length
+      ? '<div class="progress-empty">No teams scored yet for this scenario.</div>'
+      : '';
+    return;
+  }
+  const rows = state.teams
+    .filter(t => round.scores[t])
+    .map(t => `
+      <div class="team-round-row">
+        <span class="tname">${t}</span>
+        <span>${round.scores[t].overall} / 5</span>
+      </div>
+    `).join('');
+  teamRoundGrid.innerHTML = `<h3>This round (${s.id})</h3>${rows}`;
+}
+
+function renderLeaderboard() {
+  const state = loadTeamGame();
+  if (state.teams.length === 0) {
+    leaderboardBody.innerHTML = '<div class="progress-empty">Add teams to start a game.</div>';
+    return;
+  }
+  const standings = state.teams.map(team => {
+    const scores = state.rounds
+      .filter(r => r.scores[team])
+      .map(r => r.scores[team].overall);
+    const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+    return { team, avg, rounds: scores.length };
+  });
+  standings.sort((a, b) => {
+    if (a.avg === null && b.avg === null) return 0;
+    if (a.avg === null) return 1;
+    if (b.avg === null) return -1;
+    return b.avg - a.avg;
+  });
+  leaderboardBody.innerHTML = standings.map((row, i) => `
+    <div class="lb-row">
+      <span class="lb-rank">#${i + 1}</span>
+      <span class="lb-name">${row.team}</span>
+      <span class="lb-rounds">${row.rounds} round${row.rounds === 1 ? '' : 's'}</span>
+      <span class="lb-avg">${row.avg === null ? '—' : row.avg.toFixed(2) + ' / 5'}</span>
+    </div>
+  `).join('');
+}
+
+// --- Reusable in-page confirm dialog ---
+// A custom modal instead of window.confirm(): the native dialog can silently
+// fail to appear (or auto-decline) in some embedded/mobile browser contexts,
+// which made the reset buttons look broken. This one is just HTML/CSS/JS, so
+// it always renders and always works the same way everywhere.
+const confirmModal = document.getElementById('confirmModal');
+const confirmModalMessage = document.getElementById('confirmModalMessage');
+const confirmModalYes = document.getElementById('confirmModalYes');
+const confirmModalNo = document.getElementById('confirmModalNo');
+let confirmModalOnYes = null;
+
+function showConfirmDialog(message, onYes) {
+  confirmModalMessage.textContent = message;
+  confirmModalOnYes = onYes;
+  confirmModal.classList.add('open');
+}
+function hideConfirmDialog() {
+  confirmModal.classList.remove('open');
+  confirmModalOnYes = null;
+}
+confirmModalYes.addEventListener('click', () => {
+  const fn = confirmModalOnYes;
+  hideConfirmDialog();
+  if (fn) fn();
+});
+confirmModalNo.addEventListener('click', hideConfirmDialog);
+confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) hideConfirmDialog(); });
+
+function startNewTeamGame() {
+  showConfirmDialog('Are you sure you want to start a new game? This clears all teams, round scores, and your progress.', () => {
+    saveTeamGame({ teams: [], rounds: [] });
+    teamAnswerText.value = '';
+    teamRoundResult.innerHTML = '';
+    // Also reset the solo "Your Progress" tracker, so a new game starts with a
+    // completely clean slate across the whole app, not just the team leaderboard.
+    saveProgress({ categories: {}, overall: { avg: 0, count: 0 } });
+    renderProgress();
+    teamStatus.textContent = 'New game started - all teams, scores, and progress cleared.';
+    setTimeout(() => { teamStatus.textContent = ''; }, 2500);
+    renderTeamChips();
+    renderTeamSelect();
+    renderTeamRoundGrid();
+    renderLeaderboard();
+  });
+}
+teamGameStartNewBtn.addEventListener('click', startNewTeamGame);
+
+// Keep the "current round" grid in sync when the judge changes scenarios while
+// Team Game mode is active.
+scenarioSelect.addEventListener('change', () => { if (mode === 'team') renderTeamRoundGrid(); });
+
 function setMode(newMode) {
   mode = newMode;
   modeQuizBtn.classList.toggle('active', mode === 'quiz');
   modeOpenBtn.classList.toggle('active', mode === 'open');
+  modeTeamBtn.classList.toggle('active', mode === 'team');
   quizPanel.style.display = mode === 'quiz' ? 'block' : 'none';
   openPanel.style.display = mode === 'open' ? 'block' : 'none';
+  teamAnswerPanel.style.display = mode === 'team' ? 'block' : 'none';
+  teamRosterPanel.style.display = mode === 'team' ? 'block' : 'none';
+  scoringMethodPanel.style.display = mode === 'team' ? 'block' : 'none';
+  leaderboardPanel.style.display = mode === 'team' ? 'block' : 'none';
+  // The solo "Your Progress" tracker doesn't apply to Team Game (that has
+  // its own Leaderboard instead), so hide it while Team Game is active.
+  progressPanel.style.display = mode === 'team' ? 'none' : 'block';
   resultPanel.style.display = 'none';
+  if (mode === 'team') { renderTeamChips(); renderTeamSelect(); renderTeamRoundGrid(); renderLeaderboard(); }
 }
 modeQuizBtn.addEventListener('click', () => setMode('quiz'));
 modeOpenBtn.addEventListener('click', () => setMode('open'));
+modeTeamBtn.addEventListener('click', () => setMode('team'));
 
 async function loadCategories() {
   const res = await fetch('/api/categories');
@@ -210,12 +899,14 @@ function renderScenario() {
   quizStatus.textContent = '';
   quizAnswered = false;
   responseText.value = '';
+  collapseAiAnswer();
+  prefetchAiAnswer(s.id); // start fetching the answer + AI paraphrase now, while the panel is still collapsed
 
   optionsList.innerHTML = s.options.map((opt, i) => `
     <button class="option-btn" type="button" data-index="${i}">${String.fromCharCode(65 + i)}. ${opt}</button>
   `).join('');
   [...optionsList.querySelectorAll('.option-btn')].forEach(btn => {
-    btn.addEventListener('click', () => submitQuizAnswer(s.id, parseInt(btn.dataset.index, 10)));
+    btn.addEventListener('click', () => submitQuizAnswer(s.id, parseInt(btn.dataset.index, 10), s.category));
   });
 }
 
@@ -223,7 +914,7 @@ categorySelect.addEventListener('change', loadScenarios);
 scenarioSelect.addEventListener('change', renderScenario);
 
 // --- Quiz Mode ---
-async function submitQuizAnswer(scenarioId, selectedIndex) {
+async function submitQuizAnswer(scenarioId, selectedIndex, category) {
   if (quizAnswered) return;
   quizAnswered = true;
   quizStatus.textContent = 'Checking…';
@@ -250,25 +941,36 @@ async function submitQuizAnswer(scenarioId, selectedIndex) {
     <div class="info-block"><b>Exam tip:</b> ${data.exam_tip}</div>
     <div class="ref">${data.reference}</div>
   `;
+
+  if (category) recordAttempt(category, data.correct ? 100 : 0);
 }
 
 // --- Speech-to-text via browser Web Speech API (no server-side model needed) ---
-let recognition = null;
-let listening = false;
-
-function setupSpeech() {
+// Reusable so both the Open-Response textarea and the Team Game answer
+// textarea can each have their own independent mic button.
+function createSpeechController(micButton, textarea, statusElement) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    micBtn.disabled = true;
-    micBtn.title = 'Speech recognition not supported in this browser (try Chrome).';
+    micButton.disabled = true;
+    micButton.title = 'Speech recognition not supported in this browser (try Chrome).';
     return;
   }
-  recognition = new SR();
+
+  const recognition = new SR();
   recognition.continuous = true;
   recognition.interimResults = true;
   recognition.lang = 'en-US';
 
-  let finalTranscript = responseText.value || '';
+  let listening = false;
+  let finalTranscript = textarea.value || '';
+
+  function stopListening() {
+    listening = false;
+    recognition.stop();
+    micButton.textContent = '🎤 Speak';
+    micButton.classList.remove('mic-active');
+    if (statusElement) statusElement.textContent = '';
+  }
 
   recognition.onresult = (event) => {
     let interim = '';
@@ -280,11 +982,11 @@ function setupSpeech() {
         interim += transcript;
       }
     }
-    responseText.value = (finalTranscript + interim).trim();
+    textarea.value = (finalTranscript + interim).trim();
   };
 
   recognition.onerror = (e) => {
-    statusEl.textContent = 'Speech recognition error: ' + e.error;
+    if (statusElement) statusElement.textContent = 'Speech recognition error: ' + e.error;
     stopListening();
   };
 
@@ -292,26 +994,18 @@ function setupSpeech() {
     if (listening) recognition.start();
   };
 
-  micBtn.addEventListener('click', () => {
+  micButton.addEventListener('click', () => {
     if (!listening) {
-      finalTranscript = responseText.value ? responseText.value + ' ' : '';
+      finalTranscript = textarea.value ? textarea.value + ' ' : '';
       recognition.start();
       listening = true;
-      micBtn.textContent = '⏹ Stop';
-      micBtn.classList.add('mic-active');
-      statusEl.textContent = 'Listening…';
+      micButton.textContent = '⏹ Stop';
+      micButton.classList.add('mic-active');
+      if (statusElement) statusElement.textContent = 'Listening…';
     } else {
       stopListening();
     }
   });
-}
-
-function stopListening() {
-  listening = false;
-  if (recognition) recognition.stop();
-  micBtn.textContent = '🎤 Speak';
-  micBtn.classList.remove('mic-active');
-  statusEl.textContent = '';
 }
 
 // --- Open-response submit for LLM grading ---
@@ -338,6 +1032,7 @@ submitBtn.addEventListener('click', async () => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'Scoring failed');
     renderOpenResult(data);
+    if (s && s.category) recordAttempt(s.category, ((data.overall_score - 1) / 4) * 100);
     statusEl.textContent = '';
   } catch (err) {
     statusEl.textContent = '';
@@ -381,7 +1076,9 @@ function renderOpenResult(data) {
   `;
 }
 
-setupSpeech();
+createSpeechController(micBtn, responseText, statusEl);
+createSpeechController(teamMicBtn, teamAnswerText, teamStatus);
+renderProgress();
 (async function init() {
   await loadCategories();
   await loadScenarios();
